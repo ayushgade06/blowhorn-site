@@ -17,6 +17,7 @@ export const THANKS_URL = `${SITE_ORIGIN}/coming-soon/thanks/`;
 export const SUPPORT_THANKS_URL = `${SITE_ORIGIN}/support/thanks/`;
 
 const RATE_LIMIT_PER_MINUTE = 30;
+const UNSUBSCRIBED_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOPIC_RE = /^[a-z0-9-]{1,40}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]+$/;
@@ -87,6 +88,9 @@ export function d1Db(db) {
     },
     async pruneRateLimits(cutoff) {
       await db.prepare('DELETE FROM rate_limits WHERE window < ?1').bind(cutoff).run();
+    },
+    async pruneUnsubscribed(cutoff) {
+      await db.prepare('DELETE FROM signups WHERE unsubscribed_at < ?1').bind(cutoff).run();
     },
     async getByToken(token) {
       return db.prepare('SELECT * FROM signups WHERE token = ?1').bind(token).first();
@@ -717,11 +721,18 @@ export function createScheduledHandler(db, clock = () => Date.now(), options = {
       ? event.scheduledTime
       : clock();
     const currentWindow = Math.floor(timestamp / 60000);
+    // Each prune runs on its own so one failure never skips the other.
     let pruneError = null;
-    try {
-      await db.pruneRateLimits(currentWindow);
-    } catch (err) {
-      pruneError = err;
+    const prunes = [
+      () => db.pruneUnsubscribed(new Date(timestamp - UNSUBSCRIBED_RETENTION_MS).toISOString()),
+      () => db.pruneRateLimits(currentWindow),
+    ];
+    for (const prune of prunes) {
+      try {
+        await prune();
+      } catch (err) {
+        pruneError ??= err;
+      }
     }
     // The retry runs even when pruning failed, and a retry failure never
     // hides a prune failure.

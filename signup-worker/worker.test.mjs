@@ -61,6 +61,7 @@ function fakeDb() {
         }
       }
     },
+    async pruneUnsubscribed() {},
     async getByToken(token) {
       return byToken.get(token) || null;
     },
@@ -149,6 +150,23 @@ test('re-signup after unsubscribe does not re-subscribe', async () => {
   const res = await handle(post('/api/waitlist', { email: 'a@b.co', topic: 'tiktok' }));
   assert.equal(res.status, 200);
   assert.ok((await db.getSignup('a@b.co', 'waitlist', 'tiktok')).unsubscribed_at);
+});
+
+test('the cron deletes rows unsubscribed over 90 days ago and keeps everything else', async () => {
+  const { sqlite, binding } = sqliteD1();
+  const now = Date.parse('2026-11-28T00:00:00.000Z');
+  const day = 24 * 60 * 60 * 1000;
+  const add = (email, unsubscribedAt) => sqlite.prepare(
+    "INSERT INTO signups (email, kind, topic, token, created_at, unsubscribed_at) VALUES (?, 'newsletter', NULL, ?, '2026-01-01T00:00:00.000Z', ?)",
+  ).run(email, `tok-${email}`, unsubscribedAt);
+  add('old@x.co', new Date(now - 91 * day).toISOString());
+  add('recent@x.co', new Date(now - 89 * day).toISOString());
+  add('active@x.co', null);
+
+  await createScheduledHandler(d1Db(binding), () => now)({ scheduledTime: now });
+
+  const left = sqlite.prepare('SELECT email FROM signups ORDER BY email').all().map((r) => r.email);
+  assert.deepEqual(left, ['active@x.co', 'recent@x.co']);
 });
 
 test('invalid email, bad topic and long remark are 400s and store nothing', async () => {

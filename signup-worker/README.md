@@ -5,7 +5,8 @@ support page's contact form:
 `POST /api/waitlist`, `POST /api/subscribe`, `POST /api/support`, `GET /api/unsubscribe` (confirmation page), `POST /api/unsubscribe`.
 No confirmation step: a signup is live as soon as it is stored. Every
 ship email and newsletter email carries an unsubscribe link built from
-the row token.
+the row token. Signing up again never clears an unsubscribe, and the
+scheduled job deletes rows unsubscribed more than 90 days ago.
 
 ## Support messages
 
