@@ -45,7 +45,6 @@ function fakeDb() {
       const full = rows.get(key(row.email, row.kind, row.topic));
       full.remark = row.remark;
       full.source_page = row.source_page;
-      full.unsubscribed_at = null;
     },
     async rateHit(ip, window) {
       const k = `${ip}|${window}`;
@@ -140,15 +139,16 @@ test('signing up twice refreshes the remark instead of adding a row', async () =
   assert.equal((await db.getSignup('a@b.co', 'waitlist', 'tiktok')).remark, 'second');
 });
 
-test('re-signup after unsubscribe clears the unsubscribe', async () => {
+test('re-signup after unsubscribe does not re-subscribe', async () => {
   const db = fakeDb();
   const handle = createHandler(db);
   await handle(post('/api/waitlist', { email: 'a@b.co', topic: 'tiktok' }));
   const row = await db.getSignup('a@b.co', 'waitlist', 'tiktok');
   await handle(formPost('/api/unsubscribe', { token: row.token }));
   assert.ok((await db.getSignup('a@b.co', 'waitlist', 'tiktok')).unsubscribed_at);
-  await handle(post('/api/waitlist', { email: 'a@b.co', topic: 'tiktok' }));
-  assert.equal((await db.getSignup('a@b.co', 'waitlist', 'tiktok')).unsubscribed_at, null);
+  const res = await handle(post('/api/waitlist', { email: 'a@b.co', topic: 'tiktok' }));
+  assert.equal(res.status, 200);
+  assert.ok((await db.getSignup('a@b.co', 'waitlist', 'tiktok')).unsubscribed_at);
 });
 
 test('invalid email, bad topic and long remark are 400s and store nothing', async () => {

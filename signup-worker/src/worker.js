@@ -71,7 +71,7 @@ export function d1Db(db) {
     async updateSignup(row) {
       await db
         .prepare(
-          'UPDATE signups SET remark = ?1, source_page = ?2, unsubscribed_at = NULL WHERE email = ?3 AND kind = ?4 AND topic IS ?5',
+          'UPDATE signups SET remark = ?1, source_page = ?2 WHERE email = ?3 AND kind = ?4 AND topic IS ?5',
         )
         .bind(row.remark, row.source_page, row.email, row.kind, row.topic)
         .run();
