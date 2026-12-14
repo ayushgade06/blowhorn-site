@@ -77,7 +77,7 @@
     let idx = null; // Lunr index
     const resultDetails = new Map(); // Will hold the data for the search results (titles and summaries)
 
-    $searchInput.one('focus', () => {
+    const loadIndex = () => {
       // Set up for an Ajax call to request the JSON data file that is created by Hugo's build process
       $.ajax($searchInput.data('offline-search-index-json-src')).then((data) => {
         idx = lunr(function () {
@@ -104,8 +104,11 @@
         });
 
         $searchInput.trigger('change');
+      }, () => {
+        $searchInput.one('focus', loadIndex);
       });
-    });
+    };
+    $searchInput.one('focus', loadIndex);
 
     const render = ($targetSearchInput) => {
       //
