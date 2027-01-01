@@ -1,11 +1,9 @@
-{{- /* Scripts for /docs/ pages: the offline search and the sidebar toggle,
+{{- /* Scripts for /docs/ pages: the sidebar toggle, code cards, tabs and tables,
   bundled locally. Docsy's own scripts bundle is deliberately not used: it
   pulls in Bootstrap's JavaScript, whose comments name documentation hosts,
-  and base.js, which only drives Docsy's navbar. jQuery and lunr are deferred in the
-  head, in that order, before this deferred bundle (layouts/_partials/docs-head.html). On internal pages the bundle also
+  and base.js, which only drives Docsy's navbar. On internal pages the bundle also
   carries the image lightbox (assets/js/image-lightbox.js), which the
   lightbox overlay in layouts/docs/baseof.html needs. */ -}}
-{{- $jsSearch := resources.Get "js/offline-search.js" }}
 {{- $jsToggle := resources.Get "js/docs-toggle.js" }}
 {{- $jsCode := resources.Get "js/code-card.js" }}
 {{- $jsTabs := resources.Get "js/tabs.js" }}
@@ -13,7 +11,7 @@
 {{- $jsCmp := resources.Get "js/cmp-table.js" }}
 {{- $jsCopyMd := resources.Get "js/docs-copy-markdown.js" }}
 {{- $jsToc := resources.Get "js/docs-toc-scrollspy.js" }}
-{{- $parts := slice $jsSearch $jsToggle $jsCode $jsTabs $jsTable $jsCmp $jsCopyMd $jsToc }}
+{{- $parts := slice $jsToggle $jsCode $jsTabs $jsTable $jsCmp $jsCopyMd $jsToc }}
 {{- if eq hugo.Environment "internal" }}
 {{- $parts = $parts | append (resources.Get "js/image-lightbox.js") }}
 {{- end }}

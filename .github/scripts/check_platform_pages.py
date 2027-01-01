@@ -65,6 +65,7 @@ Usage: check_platform_pages.py --source
 
 from __future__ import annotations
 
+import gzip
 import json
 import re
 import shutil
@@ -704,8 +705,10 @@ def check_built(build_dir: Path, root: Path) -> list[str]:
     problems: list[str] = []
     data = load_json(root, "data/platform_pages.json")
     examples = load_json(root, "data/action_examples.json")["examples"]
-    indexes = [build_dir / "sitemap.xml", build_dir / "llms.txt", build_dir / "llms-full.txt",
-               *sorted(build_dir.glob("offline-search-index*.json"))]
+    indexes = [build_dir / "sitemap.xml", build_dir / "llms.txt", build_dir / "llms-full.txt"]
+    # Pagefind writes one gzipped fragment per page, holding its URL and text.
+    search_index = "".join(gzip.decompress(f.read_bytes()).decode("utf-8")
+                           for f in build_dir.glob("pagefind/fragment/*.pf_fragment"))
     pages_html = sorted(build_dir.rglob("*.html"))
 
     # The download page's extension step is the one install path the site offers. There it is
@@ -735,6 +738,8 @@ def check_built(build_dir: Path, root: Path) -> list[str]:
         for idx in indexes:
             if idx.is_file() and route in idx.read_text(encoding="utf-8"):
                 problems.append(f"{label} is listed in {idx.name}")
+        if route in search_index:
+            problems.append(f"{label} is listed in the Pagefind search index")
         for other in pages_html:
             if other == path:
                 continue

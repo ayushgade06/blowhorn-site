@@ -1,9 +1,8 @@
 {{/* Forked from Docsy v0.14.3 layouts/_partials/sidebar-tree.html.
   Five changes from upstream, nothing else:
-  1. The search box is inlined below (offline search only: this site never
-     configures another backend) with double quotes, no stray whitespace,
-     and a visually-hidden submit button, because a form needs one
-     (wcag/h32) and shipped markup uses double quotes throughout.
+  1. The search box is a button that opens the site's Pagefind dialog
+     (pagefind-search.html, assets/js/pagefind-search.js), not Docsy's
+     offline search.
   2. The section nav carries aria-label="Docs": the page already has the
      Primary and Legal navs, so an unnamed third nav fails unique-landmark.
   3. Collapsible sections: a section with children gets a chevron button
@@ -11,16 +10,8 @@
      hidden unless it holds the current page. assets/js/docs-toggle.js
      wires the buttons. The links and classes are otherwise upstream.
   4. The internal build shows this same search box, including the mobile
-     nav toggle, and indexes only the /internal/ section. Those pages stay
-     out of site-wide collections (content/en/internal/_index.md), so Docsy's
-     site-wide search index cannot see them. The internal index is
-     assets/json/offline-search-index-internal.json, published as
-     offline-search-index.json, and only the internal environment renders
-     it. The public build still uses Docsy's index and never lists an
-     /internal/ page. data-offline-search-base-href stays "/" because result
-     refs are root-relative permalinks, which already include any baseURL
-     path, so the same value works for https://internal.blowhorn.ai/ and
-     for a local server of the internal output.
+     nav toggle. Each build runs Pagefind over its own output, so the
+     internal search covers only /internal/ and the public one never does.
   5. The mobile toggle is a labelled "Docs menu" disclosure button (its
      visible text is its name, no aria-label, no Bootstrap data attributes:
      Bootstrap's JavaScript is not shipped). It shows below the docs shell
@@ -36,29 +27,15 @@
 {{/* When the sidebar is cached, "active" class is set client side. */ -}}
 {{ $shouldDelayActive := $cacheSidebar -}}
 
-{{ $offlineSearchLink := "" -}}
-{{ $offlineSearchMaxResults := .Site.Params.offlineSearchMaxResults | default 10 -}}
-{{ $searchLabel := T "ui_search" -}}
-{{ $offlineSearchFile := "json/offline-search-index.json" -}}
-{{ if eq hugo.Environment "internal" -}}
-{{ $offlineSearchFile = "json/offline-search-index-internal.json" -}}
-{{ end -}}
-{{ $offlineSearchIndex := resources.Get $offlineSearchFile | resources.ExecuteAsTemplate "offline-search-index.json" . -}}
-{{ if hugo.IsProduction -}}
-{{ $offlineSearchIndex = $offlineSearchIndex | fingerprint "md5" -}}
-{{ end -}}
-{{ $offlineSearchLink = $offlineSearchIndex.RelPermalink -}}
-
 <div id="td-sidebar-menu" class="td-sidebar__inner{{ if $shouldDelayActive }} d-none{{ end }}">
   {{ if or (eq hugo.Environment "internal") (not .Site.Params.ui.sidebar_search_disable) -}}
-  <form class="td-sidebar__search d-flex align-items-center">
+  <div class="td-sidebar__search d-flex align-items-center" data-pagefind-ignore>
     <div class="td-search td-search--offline">
       <div class="td-search__icon"></div>
-      <input type="search" name="q" class="td-search__input form-control" placeholder="{{ $searchLabel }}" aria-label="{{ $searchLabel }}" autocomplete="off" data-offline-search-index-json-src="{{ $offlineSearchLink }}" data-offline-search-base-href="/" data-offline-search-max-results="{{ $offlineSearchMaxResults }}">
-      <button type="submit" class="visually-hidden">{{ $searchLabel }}</button>
+      <button class="td-search__input form-control" type="button" data-pagefind-open aria-haspopup="dialog">{{ T "ui_search" }}</button>
     </div>
     <button class="td-sidebar__toggle" type="button" aria-controls="td-section-nav" aria-expanded="false">Docs menu</button>
-  </form>
+  </div>
   {{- else -}}
 
   <div id="content-mobile">

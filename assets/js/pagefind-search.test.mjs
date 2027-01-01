@@ -49,7 +49,7 @@ function makeElement(id, { hidden = false, disabled = false, selectorMatches = [
   return el;
 }
 
-function loadPagefindSearch({ autoLoadScript = true } = {}) {
+function loadPagefindSearch({ autoLoadScript = true, hasOpener = true } = {}) {
   const listeners = new Map();
   const headChildren = [];
   const createdScripts = [];
@@ -57,7 +57,8 @@ function loadPagefindSearch({ autoLoadScript = true } = {}) {
   const closeBtn = makeElement('close-btn', { selectorMatches: ['[data-pagefind-close]'] });
   const backdrop = makeElement('backdrop', { selectorMatches: ['[data-pagefind-close]'] });
   const searchInput = makeElement('search-input');
-  const resultLink = makeElement('result-link');
+  const resultLink = makeElement('result-link', { selectorMatches: ['.pagefind-ui__result-link'] });
+  resultLink.pathname = '/docs/other/';
   const modal = makeElement('pagefind-search-modal', { hidden: true });
   const container = makeElement('pagefind-search-container');
   container._queryOne = searchInput;
@@ -84,6 +85,9 @@ function loadPagefindSearch({ autoLoadScript = true } = {}) {
       if (id === 'pagefind-search-container') return container;
       return null;
     },
+    querySelector(selector) {
+      return selector === '[data-pagefind-open]' && hasOpener ? openerBtn : null;
+    },
     addEventListener(type, fn) {
       listeners.set(type, fn);
     },
@@ -101,6 +105,7 @@ function loadPagefindSearch({ autoLoadScript = true } = {}) {
   const context = {
     document: doc,
     window: {
+      location: { pathname: '/docs/' },
       PagefindUI: function MockPagefindUI(opts) {
         pagefindInstances.push(opts);
       },
@@ -128,9 +133,10 @@ function loadPagefindSearch({ autoLoadScript = true } = {}) {
     flushTimers() {
       while (timers.length) timers.shift()();
     },
-    dispatchClick(target) {
+    dispatchClick(target, props = {}) {
       let prevented = false;
       listeners.get('click')({
+        ...props,
         target,
         preventDefault() {
           prevented = true;
@@ -160,6 +166,7 @@ test('[data-pagefind-open] opens hidden modal, locks scroll, and loads Pagefind 
   assert.equal(env.doc.body.style.overflow, 'hidden');
   assert.equal(env.createdScripts.length, 1);
   assert.equal(env.pagefindInstances.length, 1);
+  assert.equal(env.pagefindInstances[0].pageSize, 10);
 
   env.flushTimers();
   assert.equal(env.doc.activeElement, env.searchInput);
@@ -251,10 +258,63 @@ test('script load error resets loading flag and renders error notice', () => {
   env.dispatchClick(env.openerBtn);
   env.createdScripts[0].onerror();
 
-  assert.match(env.container.innerHTML, /Search index is not available yet/);
+  assert.match(env.container.innerHTML, /Search couldn't load/);
   assert.equal(env.doc.activeElement, env.closeBtn);
 
   env.dispatchKeydown({ key: 'Escape' });
   env.dispatchClick(env.openerBtn);
   assert.equal(env.createdScripts.length, 2);
+
+  // A retry that works replaces the notice.
+  env.createdScripts[1].onload();
+  assert.equal(env.container.innerHTML, '');
+  assert.equal(env.pagefindInstances.length, 1);
+});
+
+test('"/" opens search only on a page with a search box, and never while typing', () => {
+  const env = loadPagefindSearch();
+  const field = makeElement('field', { selectorMatches: ['input, textarea, select, [contenteditable="true"]'] });
+  assert.equal(env.dispatchKeydown({ key: '/', target: field }), false);
+  assert.equal(env.dispatchKeydown({ key: '/', ctrlKey: true, target: env.openerBtn }), false);
+  assert.equal(env.modal.hidden, true);
+
+  assert.equal(env.dispatchKeydown({ key: '/', target: env.openerBtn }), true);
+  assert.equal(env.modal.hidden, false);
+  // Once open, "/" is a character to type.
+  assert.equal(env.dispatchKeydown({ key: '/', target: env.searchInput }), false);
+
+  const noBox = loadPagefindSearch({ hasOpener: false });
+  assert.equal(noBox.dispatchKeydown({ key: '/', target: noBox.openerBtn }), false);
+  assert.equal(noBox.modal.hidden, true);
+});
+
+test('ArrowDown and ArrowUp move between the field and the results', () => {
+  const env = loadPagefindSearch();
+  env.dispatchClick(env.openerBtn);
+  env.flushTimers();
+  env.modal._queryAll = [env.searchInput, env.resultLink];
+
+  assert.equal(env.dispatchKeydown({ key: 'ArrowDown' }), true);
+  assert.equal(env.doc.activeElement, env.resultLink);
+  assert.equal(env.dispatchKeydown({ key: 'ArrowDown' }), false); // last result
+  assert.equal(env.dispatchKeydown({ key: 'ArrowUp' }), true);
+  assert.equal(env.doc.activeElement, env.searchInput);
+});
+
+test('a result on the current page closes the dialog without refocusing the opener', () => {
+  const env = loadPagefindSearch();
+  env.dispatchClick(env.openerBtn);
+  env.flushTimers();
+  const focusedBefore = env.openerBtn.focusCount;
+
+  env.dispatchClick(env.resultLink); // another page: the browser navigates
+  assert.equal(env.modal.hidden, false);
+
+  env.resultLink.pathname = '/docs/';
+  env.dispatchClick(env.resultLink, { ctrlKey: true }); // opens a new tab
+  assert.equal(env.modal.hidden, false);
+
+  assert.equal(env.dispatchClick(env.resultLink), false);
+  assert.equal(env.modal.hidden, true);
+  assert.equal(env.openerBtn.focusCount, focusedBefore);
 });

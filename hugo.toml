@@ -182,9 +182,6 @@ renderSegments = ["public"]
   # The Blowhorn account service. Keep in step
   # with DEFAULT_CLOUD_URL in the blowhorn repository's blowhorn/cloud/settings.py.
   cloud_url = "https://cloud.blowhorn.ai"
-  # Docsy's offline search, with lunr bundled locally (layouts/_partials/docs-head.html).
-  offlineSearch = true
-  offlineSearchMaxResults = 10
   # Default Open Graph / Twitter card image for every page that does not
   # set its own (issue #703). 1200x630, the official horizontal Crowhorn
   # lockup on a brand-color gradient. No schema governs hugo.toml params;

@@ -33,7 +33,7 @@ The Chrome extension ships through the Chrome Web Store, not from this repositor
 | Site configuration | [`hugo.toml`](hugo.toml); the pinned toolchain is [`go.mod`](go.mod) (Docsy as a Hugo module), [`package.json`](package.json) (Hugo extended, postcss, Dart Sass) and [`.nvmrc`](.nvmrc) (Node.js) |
 | Pages | [`content/en/`](content/en/): the home page's front matter, the Trust Center and its privacy and terms pages ([`legal/`](content/en/legal/)), the onboarding pages and short redirect paths at the root (`welcome.md`, `signup.md`, ...), and the [`docs/`](content/en/docs/) section scaffold (landing, quadrant, group, and CLI indexes) in Markdown |
 | Templates | [`layouts/`](layouts/): the home page ([`home.html`](layouts/home.html)), the shared shell ([`baseof.html`](layouts/baseof.html)), the Trust Center hub ([`trust-center.html`](layouts/trust-center.html)), the legal pages ([`legal.html`](layouts/legal.html)), the onboarding pages ([`onboarding.html`](layouts/onboarding.html)), the redirect pages ([`redirect.html`](layouts/redirect.html)), the 404 page, the header, footer and icon sprite partials, the `llms.txt` and Markdown outputs, and the Docsy-based docs shell ([`layouts/docs/`](layouts/docs/)) |
-| Styles and script | [`assets/css/site.css`](assets/css/site.css) and [`assets/js/download.js`](assets/js/download.js) (the /download/ page); Hugo minifies and fingerprints both. The docs section's Blowhorn skin over Docsy is [`assets/scss/`](assets/scss/), with its sidebar toggle and offline search in [`assets/js/`](assets/js/) |
+| Styles and script | [`assets/css/site.css`](assets/css/site.css) and [`assets/js/download.js`](assets/js/download.js) (the /download/ page); Hugo minifies and fingerprints both. The docs section's Blowhorn skin over Docsy is [`assets/scss/`](assets/scss/), with its sidebar toggle and search in [`assets/js/`](assets/js/) |
 | Brand assets | [`static/assets/brand/`](static/assets/brand/), served at `/assets/brand/`: version 1 of the brand kit (logo system, Major Blowhorn, marketing art, `tokens.json`) and the three self-hosted fonts; attribution in [`LICENSES.md`](static/assets/brand/LICENSES.md) |
 | How the site deploys and how the domain is wired | [`docs/deploy.md`](docs/deploy.md) |
 | How releases are published | [`docs/distribution.md`](docs/distribution.md) |
@@ -48,7 +48,7 @@ You need Go (Hugo modules), Node.js and npm (the pinned Hugo extended, postcss a
 
 ```bash
 make setup             # npm install: the pinned Hugo extended, postcss and Dart Sass
-make site              # serve at http://localhost:1313 with live reload
+make site              # serve at http://localhost:1313 with live reload (no search: only a build writes its index)
 make serve             # serve once, without live reload
 make build             # local build with draft, future and expired content
 make site-build        # public production build into public/, what CI deploys
@@ -77,11 +77,10 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `test-home-signal` | `node --test` for the hero demo script (`assets/js/home-signal.test.mjs`) | `test-scripts` |
 | `test-proof-rotation` | `node --test` for pausing social-proof rotation until both pointer and focus leave (`assets/js/proof-rotation.test.mjs`) | `test-scripts` |
 | `test-resources` | `node --test` for resources page category filtering, pressed state and hash deep-linking (`assets/js/resources.test.mjs`) | `test-scripts` |
-| `test-pagefind-search` | `node --test` for Pagefind search modal focus and asset loading (`assets/js/pagefind-search.test.mjs`) | `test-scripts` |
+| `test-pagefind-search` | `node --test` for Pagefind search modal shortcuts, focus and asset loading (`assets/js/pagefind-search.test.mjs`) | `test-scripts` |
 | `test-docs-copy-markdown` | `node --test` for the docs Copy as Markdown script (`assets/js/docs-copy-markdown.test.mjs`) | `test-scripts` |
 | `test-docs-toc-scrollspy` | `node --test` for the docs table of contents scrollspy (`assets/js/docs-toc-scrollspy.test.mjs`) | `test-scripts` |
 | `test-docs-toggle` | `node --test` for the docs menu toggle (`assets/js/docs-toggle.test.mjs`) | `test-scripts` |
-| `test-offline-search` | `node --test` for the offline docs search (`assets/js/offline-search.test.mjs`) | `test-scripts` |
 | `test-tabs` | `node --test` for the tabs script (`assets/js/tabs.test.mjs`) | `test-scripts` |
 | `test-support` | Worker intake/forwarding tests and progressive contact-field tests | `test-scripts` |
 | `test-download` | `node --test` for the download page's scripts (`assets/js/download.test.mjs`, `assets/js/download-thanks.test.mjs`): the Windows waitlist form in both Windows card states, the setup step picked for the visitor's system, the release lookup (the pinned desktop release's size and date, the newest `axi-vX.Y.Z` version), and that /download/thanks/ only downloads on a fresh visit | `test-scripts` |
@@ -91,7 +90,7 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `test-build-windows` | `node --test` for how `build-windows.yml`'s win11 path splits the product's packaging plan between win11 and the signing job (`.github/scripts/build-windows/package_part.test.mjs`) | `test-scripts` |
 | `test-cloud-auth-smoke` | `cargo fmt --check`, clippy with `-D warnings` and the unit tests of the Cloud auth smoke driver (`.github/scripts/cloud-auth-smoke/`, a Rust crate); no network or secrets. Outside CI it is skipped with a note when cargo is missing, and on native Windows, where the driver's Unix APIs do not build (use WSL) | `workflow-checks.yml`, `test-scripts` |
 | `cloud-auth-smoke-build` | `cargo build --release --locked` for the Cloud auth smoke driver, before any step that gets the smoke secrets | `cloud-auth-smoke.yml` |
-| `test-scripts` | unit tests for the check scripts in `.github/scripts/`, plus the activity-feed, home-signal, proof-rotation, resources, Pagefind search, docs copy-markdown, docs toc scrollspy, docs toggle, offline search, tabs, download, asset-catalog, image-lightbox, card-deal, platform-deck, pains, support and win11 packaging-split tests, and the Cloud auth smoke driver's checks | `site.yml` and `workflow-checks.yml` (`test-scripts-site`, `test-scripts-workflows`) |
+| `test-scripts` | unit tests for the check scripts in `.github/scripts/`, plus the activity-feed, home-signal, proof-rotation, resources, Pagefind search, docs copy-markdown, docs toc scrollspy, docs toggle, tabs, download, asset-catalog, image-lightbox, card-deal, platform-deck, pains, support and win11 packaging-split tests, and the Cloud auth smoke driver's checks | `site.yml` and `workflow-checks.yml` (`test-scripts-site`, `test-scripts-workflows`) |
 | `site-check` | one production build, then the checks below | `site.yml` |
 | `site-check-pin` | `site-check` without `check-docs-layout` and `check-platform-deck`, for a run that only moves the download pin | `site.yml` |
 | `pin-only` | prints whether this run changes only `data/download.json` since the last green one on master | `site.yml` |
@@ -106,7 +105,7 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `check-third-party` | no page, or stylesheet or script it loads, requests another host (except the disclosed GitHub release lookup) | `site-check` |
 | `check-security-headers` | every page carries a Content-Security-Policy meta that hashes its inline scripts and never allows `unsafe-inline` scripts, every first-party script and stylesheet has a matching `integrity`, and `/.well-known/security.txt` is valid RFC 9116 with an `Expires` under a year out ([docs/security-headers.md](docs/security-headers.md)) | `site-check` and the `deploy` job in `site.yml` |
 | `check-urls` | every published URL and anchor still exists, and the full LLM export matches the Markdown pages it lists | `site-check` |
-| `check-no-internal` | the public build holds nothing from `/internal/`, and its offline search index exists and lists no `/internal/` page | `site-check` |
+| `check-no-internal` | the public build holds nothing from `/internal/`, and its search index exists and lists no `/internal/` page | `site-check` |
 | `check-naming` | no page says Layer5 Cloud or Blowhorn Cloud, names Layer5 outside the footer and legal pages, says machines, says Macs in marketing copy, or says networks outside the docs (say platforms); the docs say Chrome profile and Chrome extension | `site-check` |
 | `check-download-links` | no page or script links to `/releases/latest/download` | `site-check` |
 | `check-download-page` | the built `/download/` page keeps its structure: setup step 1 (Mac, plus the Windows preview only with `windows`), the Mac card's pinned version, the Windows card for the pinned release (preview with `windows`, else coming soon) with its waitlist form intact, separate Blowhorn CLI and blowhorn-axi cards, and the Windows pointers card's ZIP (`check_download_page.py`) | `site-check` |

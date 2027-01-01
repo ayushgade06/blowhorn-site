@@ -1,8 +1,7 @@
 {{- /* The head for every /docs/ page. Docsy renders the docs section, but the
   head is rebuilt from Blowhorn's own: no CDN and no web fonts from another
   host. The one exception is Google Analytics 4 (analytics.html), loaded on
-  every production page and disclosed on the privacy page; `make site-check` fails on any other host. jQuery and lunr are the same bytes Docsy loads from its CDN,
-  vendored under assets/js/vendor/ (see THIRD-PARTY-NOTICES.md). */ -}}
+  every production page and disclosed on the privacy page; `make site-check` fails on any other host. */ -}}
 <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {{- partial "theme-head.html" . }}
@@ -33,8 +32,4 @@
       the docs skin's classes win everywhere else. */ -}}
     {{- partialCached "head-css.html" . "docs-head-css" }}
     {{- partial "brand-css.html" . }}
-    {{- $jquery := resources.Get "js/vendor/jquery.min.js" | fingerprint }}
-    <script src="{{ $jquery.RelPermalink }}" defer></script>
-    {{- $lunr := resources.Get "js/vendor/lunr.min.js" | fingerprint }}
-    <script src="{{ $lunr.RelPermalink }}" defer></script>
     {{- partial "analytics.html" . }}

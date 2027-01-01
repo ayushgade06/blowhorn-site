@@ -42,6 +42,23 @@
     }
   }
 
+  // Down and Up step through the search field and the results.
+  function moveThroughResults(e) {
+    var stops = Array.prototype.slice.call(
+      modal.querySelectorAll('.pagefind-ui__search-input, .pagefind-ui__result-link')
+    );
+    var current = stops.indexOf(document.activeElement);
+    var next = current < 0 ? null : stops[current + (e.key === 'ArrowDown' ? 1 : -1)];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+  }
+
+  function isEditable(el) {
+    return Boolean(el && typeof el.closest === 'function' &&
+      el.closest('input, textarea, select, [contenteditable="true"]'));
+  }
+
   function loadPagefind(callback) {
     pendingCallback = callback;
     if (loaded) {
@@ -63,8 +80,10 @@
       loaded = true;
       loading = false;
       if (typeof window.PagefindUI === 'function') {
+        container.innerHTML = '';
         new window.PagefindUI({
           element: '#pagefind-search-container',
+          pageSize: 10,
           showSubResults: true,
           resetStyles: false
         });
@@ -77,7 +96,7 @@
       loading = false;
       pendingCallback = null;
       if (container) {
-        container.innerHTML = '<p class="pagefind-modal__error">Search index is not available yet. Run the site build with Pagefind to generate it.</p>';
+        container.innerHTML = '<p class="pagefind-modal__error" role="alert">Search couldn\'t load. Close this and try again.</p>';
       }
     };
     document.head.appendChild(script);
@@ -149,12 +168,23 @@
       }
       return;
     }
-    if (!ensureRefs() || modal.hidden) return;
+    if (!ensureRefs()) return;
+    // "/" opens search on pages that show a search box (the docs).
+    if (modal.hidden) {
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isEditable(e.target) &&
+          document.querySelector('[data-pagefind-open]')) {
+        e.preventDefault();
+        openModal();
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       closeModal();
     } else if (e.key === 'Tab') {
       trapFocus(e);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      moveThroughResults(e);
     }
   });
 
@@ -166,6 +196,14 @@
       openModal();
     } else if (!modal.hidden && e.target.closest('[data-pagefind-close]')) {
       closeModal();
+    } else if (!modal.hidden && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      // A result on this page only changes the hash, so close the dialog and
+      // leave focus alone: refocusing the opener would scroll back to it.
+      var link = e.target.closest('.pagefind-ui__result-link');
+      if (link && link.pathname === window.location.pathname) {
+        lastFocused = null;
+        closeModal();
+      }
     }
   });
 })();

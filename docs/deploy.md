@@ -540,7 +540,7 @@ repository, and only the internal environment mounts it.
 | Target | What it does | Output |
 | --- | --- | --- |
 | `make site-build` | Public build (`hugo`, production environment, `renderSegments = ["public"]`), what CI deploys | `public/`, no `/internal/` |
-| `make site-internal-build` | Internal build (`hugo --environment internal`, `renderSegments = ["internal"]`) with the blowhorn clone mounted; renders only `/internal/`, with its own header, footer and navigation, Docsy offline search over those internal pages only, and a Pagefind index for the internal search dialog; the output's root page redirects to `/internal/` | `public-internal/`: `/internal/` pages, `offline-search-index.json` at the output root, and Pagefind UI and index under `/pagefind/` |
+| `make site-internal-build` | Internal build (`hugo --environment internal`, `renderSegments = ["internal"]`) with the blowhorn clone mounted; renders only `/internal/`, with its own header, footer and navigation, and a Pagefind search index over those internal pages only; the output's root page redirects to `/internal/` | `public-internal/`: `/internal/` pages, and Pagefind UI and index under `/pagefind/` |
 | `make site` / `make site-internal` | Live-reload servers for the two builds (the internal one renders in memory) | http://localhost:1313 |
 
 The internal targets need a blowhorn clone at `BLOWHORN_DIR`
@@ -680,19 +680,14 @@ even in the internal build, but stay in their parents' `.Pages`, so they
 render in the docs shell (`layouts/docs/baseof.html` with
 `layouts/docs/internal.html`) with the docs sidebar, breadcrumb, table of
 contents and prev/next built from the `/internal/` section tree. Page order
-is each page's `weight`. Docsy's offline index reads `.Site.AllPages`, which
-those `list` settings leave empty of internal pages, so the internal build
-does not use it. It publishes its own index,
-`public-internal/offline-search-index.json`, by walking the `/internal/`
-section (`.Pages` recursively,
-`assets/json/offline-search-index-internal.json`). That file is generated
-only in the internal environment. The public build keeps Docsy's index and
-never lists an `/internal/` page, title or passage. The public build never
-renders any internal page.
+is each page's `weight`. Search is Pagefind, run over each build's own
+output, so the internal index holds only `/internal/` pages and the public
+one never lists an `/internal/` page, title or passage. The public build
+never renders any internal page.
 
 `make check-no-internal` (part of `make site-check`, and a step in
 `site.yml`) fails when `public/internal` exists, a public page links to
-`/internal/` or names an internal file, the public offline search index is
+`/internal/` or names an internal file, the public search index is
 missing or contains `/internal/`, or git tracks anything under
 `content/en/internal/` other than `_index.md`.
 

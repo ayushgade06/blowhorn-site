@@ -53,7 +53,7 @@ include .github/build/Makefile.show-help.mk
 #                      shows more than one teal primary in its main content,
 #                      or an old install label ("Download free", "Get Blowhorn").
 #   check-no-internal  Fail if the production build contains /internal/,
-#                      or its offline search index is missing or contains /internal/.
+#                      or its search index is missing or contains /internal/.
 #   check-platform-docs Production build, then fail if a supported platform
 #                      lacks a docs page, a page skips the shared actions
 #                      table, or a docs page carries a hand-written action list.
@@ -562,7 +562,7 @@ api-reference-export:
 check-naming: site-build
 	python3 .github/scripts/check_naming.py $(BUILD_DIR)
 
-## Build for production, then fail if /internal/ leaked into it, including the offline search index.
+## Build for production, then fail if /internal/ leaked into it, including the search index.
 check-no-internal: site-build
 	.github/scripts/check-no-internal.sh $(BUILD_DIR)
 
@@ -642,7 +642,7 @@ test-action-filter:
 test-resources:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/resources.test.mjs
 
-## Test Pagefind search modal open/close, focus restoration, focus trap and asset loading.
+## Test Pagefind search modal open/close, shortcuts, focus restoration, focus trap and asset loading.
 test-pagefind-search:
 	node --test assets/js/pagefind-search.test.mjs
 
@@ -658,10 +658,6 @@ test-docs-toc-scrollspy:
 test-docs-toggle:
 	node --test assets/js/docs-toggle.test.mjs
 
-## Unit tests for the offline docs search: lazy loading, result rendering and keyboard navigation.
-test-offline-search:
-	node --test assets/js/offline-search.test.mjs
-
 ## Unit tests for the tabs script: keyboard navigation, hash deep-linking and cross-tab sync.
 test-tabs:
 	node --test assets/js/tabs.test.mjs
@@ -674,8 +670,8 @@ SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildca
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, action filter, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search, docs copy-markdown, docs toc scrollspy, docs toggle, offline search, tabs, machines panel, nav dropdown, proof-rotation and cookie notice tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-pains test-proof-rotation test-nav-dropdown test-support test-build-windows test-resources test-pagefind-search test-docs-copy-markdown test-docs-toc-scrollspy test-docs-toggle test-offline-search test-tabs test-action-filter test-demo test-machines-army test-signup test-consent
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, action filter, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search, docs copy-markdown, docs toc scrollspy, docs toggle, tabs, machines panel, nav dropdown, proof-rotation and cookie notice tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-pains test-proof-rotation test-nav-dropdown test-support test-build-windows test-resources test-pagefind-search test-docs-copy-markdown test-docs-toc-scrollspy test-docs-toggle test-tabs test-action-filter test-demo test-machines-army test-signup test-consent
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
@@ -1032,7 +1028,6 @@ clean:
 	test-docs-copy-markdown \
 	test-docs-toc-scrollspy \
 	test-docs-toggle \
-	test-offline-search \
 	test-tabs \
 	preview-internal \
 	check-blowhorn \
